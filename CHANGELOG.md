@@ -21,6 +21,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Platform support: Linux (DBus `FileManager1`, `xdg-open`, `gio`, with a hint when no graphical session is available), WSL (`explorer.exe`), macOS (`open -R`), Windows (`%SystemRoot%\explorer.exe /select`; editors resolved to an absolute `.exe`, batch files never run, VS Code-family `.cmd` shims mapped to the real executable).
 - Reading plugin options from the global, `$OPENCODE_CONFIG` and project opencode config files, because opencode 2.2.0 passes empty options to the TUI part.
 - `OPENCODE_FILELINK_LOG` debug log and `OPENCODE_FILELINK_DRY_RUN` mode.
-- Installation from GitHub: a `prepare` script builds `dist/`.
+- Installation from GitHub: the package ships TypeScript sources that opencode's Bun runtime loads directly, so no build or install script is needed.
 
 [0.1.0]: https://github.com/daropotter/opencode-filelink/releases/tag/v0.1.0

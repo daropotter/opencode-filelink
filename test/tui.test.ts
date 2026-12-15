@@ -40,6 +40,33 @@ describe("installLinkInterceptor", () => {
     expect(handled).toEqual(["docs/report.md"])
   })
 
+  test("repeated lookups for one click open the link once", async () => {
+    const r = new FakeRenderer()
+    r.links.set("1,1", "docs/report.md")
+    r.links.set("1,2", "docs/other.md")
+    let clock = 1000
+    const handled: string[] = []
+    installLinkInterceptor(r as unknown as RendererLike, {
+      shouldIntercept: isLocalFileHref,
+      onLink: (u) => handled.push(u),
+      now: () => clock,
+    })
+    // opencode >= 2.5: message mouse-up handler, then the root handler
+    expect(r.getLinkAt(1, 1)).toBeNull()
+    expect(r.getLinkAt(1, 1)).toBeNull()
+    await tick()
+    expect(handled).toEqual(["docs/report.md"])
+    // a different link right away is a new click
+    expect(r.getLinkAt(1, 2)).toBeNull()
+    await tick()
+    expect(handled).toEqual(["docs/report.md", "docs/other.md"])
+    // the same link clicked again later opens again
+    clock += 1000
+    expect(r.getLinkAt(1, 2)).toBeNull()
+    await tick()
+    expect(handled).toEqual(["docs/report.md", "docs/other.md", "docs/other.md"])
+  })
+
   test("uninstall restores the prototype method", () => {
     const r = new FakeRenderer()
     const h = installLinkInterceptor(r as unknown as RendererLike, { shouldIntercept: () => true, onLink: () => {} })

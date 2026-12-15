@@ -73,7 +73,7 @@ The plain string form loads the plugin with default options. To pass options, us
 }
 ```
 
-Append `#<branch-or-tag>` to pin a ref, for example `github:daropotter/opencode-filelink#v0.1.0`. The repository does not contain the built `dist/` folder; the package's `prepare` script compiles it during installation, which npm runs for git dependencies. If your npm setup restricts install scripts (for example `ignore-scripts=true`, or an allow-list for dependency scripts), it may warn about or skip that script, and the plugin will not load. Use the npm package in that case.
+Append `#<branch-or-tag>` to pin a ref, for example `github:daropotter/opencode-filelink#v0.1.0`. The plugin ships as TypeScript sources that opencode's Bun runtime loads directly, so there is no build step and no install script.
 
 npm and GitHub specs are installed into `~/.cache/opencode/npm/`. Restart opencode to pick up a new version.
 
@@ -83,7 +83,6 @@ npm and GitHub specs are installed into `~/.cache/opencode/npm/`. Restart openco
 git clone https://github.com/daropotter/opencode-filelink.git
 cd opencode-filelink
 bun install
-bun run build
 ```
 
 ```json
@@ -92,7 +91,7 @@ bun run build
 }
 ```
 
-The plugin loads from the built `dist/` folder, so run `bun run build` first. Local paths (`./x`, `../x`, `~/x`, absolute, `file://`) are resolved against the directory of the config file that lists them. opencode watches them and reloads the plugin when they change.
+There is nothing to build: opencode loads `src/*.ts` directly. Local paths (`./x`, `../x`, `~/x`, absolute, `file://`) are resolved against the directory of the config file that lists them. opencode watches them and reloads the plugin when they change.
 
 ## Configuration
 
@@ -347,7 +346,6 @@ bun install          # install dependencies
 bun run typecheck    # type-check without emitting
 bun run lint         # Biome checks
 bun test             # run the test suite
-bun run build        # compile to dist/
 ```
 
 To try your build in opencode, point a project's `opencode.json` at your checkout (see [From a local checkout](#from-a-local-checkout-development)). `OPENCODE_FILELINK_LOG` and `OPENCODE_FILELINK_DRY_RUN=1` help when testing by hand.

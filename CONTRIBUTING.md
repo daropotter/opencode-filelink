@@ -23,7 +23,6 @@ bun install
 bun run typecheck
 bun run lint
 bun test
-bun run build
 ```
 
 To try your changes in opencode, add your checkout to a test project's `opencode.json`:
@@ -34,7 +33,7 @@ To try your changes in opencode, add your checkout to a test project's `opencode
 }
 ```
 
-opencode loads the plugin from `dist/`, watches local plugins and reloads them on change. Rebuild with `bun run build` after editing `src/`.
+opencode loads the plugin straight from `src/*.ts` (it runs plugins in Bun), watches local plugins and reloads them on change. There is no build step.
 
 For manual testing, `OPENCODE_FILELINK_LOG=<file>` writes a debug log of both plugin parts, and `OPENCODE_FILELINK_DRY_RUN=1` logs the commands the plugin would run instead of running them. The plugin never writes to stdout or stderr, because that would corrupt the TUI.
 
@@ -53,7 +52,7 @@ Design notes and the findings behind the current approach are in [docs/design.md
 
 1. Fork the repository and create a branch from `main`.
 2. Make your change with tests.
-3. Run `bun run typecheck`, `bun run lint`, `bun test` and `bun run build` locally.
+3. Run `bun run typecheck`, `bun run lint`, and `bun test` locally.
 4. Add an entry under the upcoming version in `CHANGELOG.md`.
 5. Open a pull request and fill in the template. CI runs the type check, tests and build on Linux, macOS and Windows.
 

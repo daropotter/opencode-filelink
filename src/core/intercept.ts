@@ -14,7 +14,16 @@ export interface InterceptOptions {
   /** Called asynchronously (microtask) for intercepted links. */
   readonly onLink: (url: string) => void
   readonly log?: (msg: string) => void
+  /** Clock for click de-duplication (tests). */
+  readonly now?: () => number
 }
+
+/**
+ * opencode >= 2.5 can call getLinkAt more than once for a single click (a
+ * message's own mouse-up handler, then the app root's). Lookups of the same
+ * link at the same cell within this window count as one click.
+ */
+const SAME_CLICK_MS = 300
 
 export interface InterceptHandle {
   readonly installed: boolean
@@ -23,8 +32,8 @@ export interface InterceptHandle {
 }
 
 /**
- * Wrap `renderer.getLinkAt` (opencode 2.2.0 TUI calls it from its global
- * mouse-up handler, then hands the URL to an http(s)-only opener). Local file
+ * Wrap `renderer.getLinkAt` (the opencode TUI calls it from its mouse-up
+ * handlers, then hands the URL to an http(s)-only opener). Local file
  * links are swallowed (return null) and handled by `onLink`; everything else
  * passes through unchanged. Chains politely with other wrappers.
  */
@@ -46,6 +55,8 @@ export function installLinkInterceptor(renderer: RendererLike | undefined, opts:
   }
   const previous = current as GetLinkAt
   let active = true
+  const now = opts.now ?? Date.now
+  let last: { x: number; y: number; url: string; at: number } | undefined
 
   const wrapper: MarkedWrapper = function (this: unknown, x: number, y: number) {
     const url = previous.call(this, x, y)
@@ -57,6 +68,10 @@ export function installLinkInterceptor(renderer: RendererLike | undefined, opts:
       opts.log?.(`shouldIntercept failed: ${(err as Error)?.message}`)
     }
     if (!intercept) return url
+    const at = now()
+    const repeat = last && last.x === x && last.y === y && last.url === url && at - last.at < SAME_CLICK_MS
+    last = { x, y, url, at }
+    if (repeat) return null
     queueMicrotask(() => {
       try {
         opts.onLink(url)

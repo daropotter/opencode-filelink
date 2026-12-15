@@ -42,8 +42,6 @@ jobs:
       - name: Test
         run: bun test
 
-      - name: Build
-        run: bun run build
 
       - name: Extract release notes from CHANGELOG
         run: |
