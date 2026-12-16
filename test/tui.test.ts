@@ -8,6 +8,15 @@ import { fakeSpawner, tempTree } from "./helpers.js"
 
 const tick = () => new Promise((r) => setTimeout(r, 5))
 
+/** Poll until `cond` holds; clicks are handled asynchronously (fs + spawn), so a fixed delay is racy on slow CI runners. */
+async function waitFor(cond: () => boolean, timeoutMs = 2000): Promise<void> {
+  const end = Date.now() + timeoutMs
+  while (!cond()) {
+    if (Date.now() > end) return
+    await tick()
+  }
+}
+
 /** A renderer whose prototype has getLinkAt, like @opentui/core's CliRenderer. */
 class FakeRenderer {
   links = new Map<string, string>()
@@ -240,7 +249,7 @@ describe("setupTui", () => {
     expect(h.interceptor.installed).toBe(true)
     expect(r.getLinkAt(5, 5)).toBeNull()
     expect(r.getLinkAt(6, 6)).toBe("https://example.com")
-    await tick()
+    await waitFor(() => f.toasts.length > 0)
     expect(calls).toEqual([expect.objectContaining({ cmd: "open", args: ["-R", join(project.root, "docs", "report.md")] })])
     expect(f.toasts).toEqual([
       expect.objectContaining({ variant: "success", message: `Revealed ${join("docs", "report.md")} in the file manager` }),
@@ -278,7 +287,7 @@ describe("setupTui", () => {
     const a = setupTui(f.ctx, { skipConfigFiles: true, platform: "darwin", exec: { spawner }, log: () => {} })
     const b = setupTui(f.ctx, { skipConfigFiles: true, platform: "darwin", exec: { spawner }, log: () => {} })
     expect(r.getLinkAt(1, 1)).toBeNull()
-    await tick()
+    await waitFor(() => f.toasts.length > 0)
     await tick()
     expect(calls).toHaveLength(1)
     b.cleanup()
@@ -344,7 +353,7 @@ describe("setupTui", () => {
     })
     expect(h.interceptor.installed).toBe(false)
     expect(logs.some((l) => l.includes("click interception unavailable"))).toBe(true)
-    await new Promise((r) => setTimeout(r, 1600))
+    await waitFor(() => f.toasts.length > 0, 5000)
     expect(f.toasts).toEqual([expect.objectContaining({ variant: "warning", message: expect.stringContaining("/links") })])
   })
 
